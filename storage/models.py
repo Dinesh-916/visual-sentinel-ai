@@ -1,6 +1,6 @@
 from datetime import datetime
 from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, JSON
-from pgvector.sqlalchemy import Vector
+from sqlalchemy import Text as Vector
 from storage.database import Base
 
 
@@ -35,5 +35,6 @@ class HistoricalBaseline(Base):
     avg_dom_nodes = Column(Integer, nullable=False)
     known_issue_summary = Column(Text, nullable=False)
     past_fix_patch = Column(Text, nullable=False)
-    embedding = Column(Vector(1536), nullable=True)
+    embedding = Column(Vector, nullable=True)
+
     created_at = Column(DateTime, default=datetime.utcnow)
