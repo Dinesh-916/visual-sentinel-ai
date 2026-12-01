@@ -7,12 +7,13 @@ from storage.database import get_db
 from storage.models import ScanRecord
 from agents.guardrails import validate_target_url
 from gateway_api.schemas import VoiceCommandRequest
-from vision_ml_worker.tasks import run_visual_qa_scan
 
 router = APIRouter(prefix="/api/v1/voice", tags=["Live Voice Copilot"])
 
 
 def _process_voice_intent(transcript: str, db: Session) -> dict:
+    from vision_ml_worker.tasks import run_visual_qa_scan
+
     url_match = re.search(r"(https?://[^\s]+)", transcript)
     if url_match:
         raw_url = url_match.group(1).rstrip(".,!?")
