@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VisualSentinel AI — Live Vision & Voice QA Copilot</title>
+  <style>
+    :root {
+      --bg-main: #060913;
+      --bg-card: #0f172a;
+      --bg-panel: #090e1a;
+      --border: #1e293b;
+      --cyan: #22d3ee;
+      --cyan-dark: #0891b2;
+      --indigo: #6366f1;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top right, #0f1b38 0%, var(--bg-main) 55%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .container { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+
+    .header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+      background: linear-gradient(90deg, rgba(15,23,42,0.95), rgba(19,31,58,0.9));
+      border: 1px solid var(--border); border-radius: 16px; padding: 20px 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo-badge {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 20px; color: #050811;
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.4);
+    }
+
+    .brand h1 {
+      font-size: 24px; font-weight: 800; letter-spacing: -0.5px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #34d399);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    .brand p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+    .header-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+    button {
+      border: none; border-radius: 10px; padding: 11px 18px; font-size: 14px;
+      font-weight: 600; cursor: pointer; transition: all 0.2s ease;
+    }
+
+    .btn-voice {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white;
+      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.4);
+    }
+    .btn-voice:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(139, 92, 246, 0.6); }
+    .btn-voice.listening {
+      background: linear-gradient(135deg, #f43f5e, #ec4899);
+      animation: pulse 1.2s infinite;
+    }
+
+    .btn-secondary {
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+    }
+    .btn-secondary:hover { background: #334155; }
+
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+
+    .metric-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px 20px; position: relative; overflow: hidden;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+    .metric-card::before {
+      content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 3px;
+    }
+    .card-cyan::before { background: linear-gradient(90deg, #06b6d4, #3b82f6); }
+    .card-amber::before { background: linear-gradient(90deg, #f59e0b, #f43f5e); }
+    .card-emerald::before { background: linear-gradient(90deg, #10b981, #34d399); }
+    .card-purple::before { background: linear-gradient(90deg, #8b5cf6, #ec4899); }
+
+    .metric-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 700; }
+    .metric-val { font-size: 30px; font-weight: 800; margin-top: 6px; }
+    .val-cyan { color: var(--cyan); }
+    .val-amber { color: var(--amber); }
+    .val-emerald { color: var(--emerald); }
+    .val-purple { color: #c084fc; }
+
+    .scan-bar {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      padding: 16px; border-radius: 14px;
+    }
+    .scan-bar input {
+      flex: 1; min-width: 240px; background: var(--bg-panel);
+      border: 1px solid #334155; border-radius: 10px; padding: 12px 16px;
+      color: white; font-size: 15px; outline: none;
+    }
+    .scan-bar input:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15); }
+
+    .btn-scan {
+      background: linear-gradient(135deg, #06b6d4, #10b981); color: #041014;
+      font-weight: 800; padding: 12px 24px;
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35);
+    }
+    .btn-scan:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
+    .presets { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; width: 100%; margin-top: 4px; }
+    .presets span { font-size: 12px; color: var(--text-muted); }
+    .chip {
+      background: #172033; color: #7dd3fc; border: 1px solid #1e3a5f;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px;
+    }
+    .chip:hover { background: #1e3a5f; }
+
+    .voice-banner {
+      display: none; background: linear-gradient(90deg, rgba(79, 70, 229, 0.25), rgba(14, 165, 233, 0.2));
+      border: 1px solid #6366f1; padding: 14px 18px; border-radius: 12px;
+      font-size: 14px; color: #e0e7ff;
+    }
+
+    .main-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 20px; }
+
+    .panel {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; display: flex; flex-direction: column; gap: 16px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-header { display: flex; justify-content: space-between; align-items: center; }
+    .panel-title { font-size: 16px; font-weight: 700; color: #f1f5f9; }
+
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 999px;
+      text-transform: uppercase; letter-spacing: 0.6px;
+      background: #1e293b; color: #94a3b8; border: 1px solid #334155;
+    }
+    .badge.running { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: #f59e0b; }
+    .badge.completed { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: #10b981; }
+    .badge.failed { background: rgba(244, 63, 94, 0.15); color: #fb7185; border-color: #f43f5e; }
+
+    .vision-stage {
+      background: var(--bg-panel); border: 1px dashed #334155; border-radius: 12px;
+      min-height: 310px; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; position: relative;
+    }
+    .vision-stage img { width: 100%; height: auto; display: block; border-radius: 10px; }
+    .placeholder-text { color: var(--text-muted); font-size: 14px; text-align: center; padding: 20px; }
+
+    .sub-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .sub-box {
+      background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; text-align: center;
+    }
+    .sub-box span { display: block; font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
+    .sub-box strong { display: block; font-size: 18px; margin-top: 4px; }
+
+    .box-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); font-weight: 700; margin-bottom: 6px; }
+    .diag-box {
+      background: var(--bg-panel); border-left: 4px solid var(--cyan);
+      border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      padding: 14px; border-radius: 10px; font-size: 14px; line-height: 1.5; color: #e2e8f0;
+    }
+    .code-box {
+      background: #04070f; border: 1px solid #1e293b; border-radius: 10px;
+      padding: 14px; font-family: "Fira Code", monospace; font-size: 12.5px;
+      color: #34d399; overflow-x: auto; white-space: pre-wrap;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <div class="logo-badge">VS</div>
+        <div>
+          <h1>VisualSentinel AI</h1>
+          <p>Autonomous Live Vision + Voice Copilot + Classic ML Gate + LangGraph Agent</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="voiceBtn" class="btn-voice" onclick="startVoiceCommand()">🎙️ Speak Command</button>
+        <button class="btn-secondary" onclick="loadMetrics()">↻ Refresh Telemetry</button>
+      </div>
+    </header>
+
+    <section class="metrics-grid">
+      <div class="metric-card card-cyan">
+        <div class="metric-label">Total Live Scans</div>
+        <div id="mTotal" class="metric-val val-cyan">0</div>
+      </div>
+      <div class="metric-card card-amber">
+        <div class="metric-label">Visual / ML Anomalies</div>
+        <div id="mAnomalies" class="metric-val val-amber">0</div>
+      </div>
+      <div class="metric-card card-emerald">
+        <div class="metric-label">ML Gate Token Savings</div>
+        <div id="mSavings" class="metric-val val-emerald">0%</div>
+      </div>
+      <div class="metric-card card-purple">
+        <div class="metric-label">Total LLM Spend</div>
+        <div id="mCost" class="metric-val val-purple">$0.0000</div>
+      </div>
+    </section>
+
+    <section class="scan-bar">
+      <input id="urlInput" type="url" value="https://example.com" placeholder="Enter staging or live URL..." />
+      <button class="btn-scan" onclick="triggerScan()">⚡ Run Live Vision QA</button>
+      <div class="presets">
+        <span>Quick Test Targets:</span>
+        <button class="chip" onclick="quickTest('https://example.com')">Healthy Baseline (example.com)</button>
+        <button class="chip" onclick="quickTest('https://the-internet.herokuapp.com/broken_images')">Broken Images Defect Demo</button>
+        <button class="chip" onclick="quickTest('https://httpbin.org/html')">Layout & Text Check</button>
+      </div>
+    </section>
+
+    <div id="voiceBanner" class="voice-banner"></div>
+
+    <section class="main-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">👁️ Live Computer Vision Frame</span>
+          <span id="scanBadge" class="badge">IDLE</span>
+        </div>
+        <div class="vision-stage">
+          <img id="visionImg" style="display:none;" alt="Annotated Vision Frame" />
+          <div id="visionPlaceholder" class="placeholder-text">
+            Click <strong>Run Live Vision QA</strong> or choose a Quick Test Target above to inspect live UI bounding boxes.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">🧠 Classic ML Gate & LangGraph Agent</span>
+          <span id="defectCountBadge" class="badge">0 DEFECTS</span>
+        </div>
+
+        <div class="sub-grid">
+          <div class="sub-box">
+            <span>ML Risk Score</span>
+            <strong id="mlScore" class="val-amber">-</strong>
+          </div>
+          <div class="sub-box">
+            <span>Page Load</span>
+            <strong id="loadMs" class="val-cyan">-</strong>
+          </div>
+          <div class="sub-box">
+            <span>LLM Agent</span>
+            <strong id="llmFlag" class="val-emerald">-</strong>
+          </div>
+        </div>
+
+        <div>
+          <div class="box-label">Root-Cause Diagnosis</div>
+          <div id="diagnosisBox" class="diag-box">Waiting for live scan telemetry...</div>
+        </div>
+
+        <div>
+          <div class="box-label">Auto-Generated CSS / JS Patch</div>
+          <pre id="patchBox" class="code-box">/* No patch required yet */</pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let pollTimer = null;
+
+    function quickTest(url) {
+      document.getElementById('urlInput').value = url;
+      triggerScan(url);
+    }
+
+    async function loadMetrics() {
+      const res = await fetch('/api/v1/metrics');
+      if (!res.ok) return;
+      const m = await res.json();
+      document.getElementById('mTotal').innerText = m.total_scans;
+      document.getElementById('mAnomalies').innerText = m.anomalies_detected;
+      document.getElementById('mSavings').innerText = m.ml_gate_savings_percent + '%';
+      document.getElementById('mCost').innerText = '$' + m.total_cost_usd.toFixed(4);
+    }
+
+    function setBadge(status) {
+      const badge = document.getElementById('scanBadge');
+      badge.innerText = status.toUpperCase();
+      badge.className = 'badge ' + status.toLowerCase();
+    }
+
+    async function triggerScan(customUrl = null) {
+      const target_url = customUrl || document.getElementById('urlInput').value.trim();
+      if (!target_url) return;
+      setBadge('running');
+
+      const res = await fetch('/api/v1/scans', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target_url })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBadge('failed');
+        alert(data.detail || 'Error starting scan');
+        return;
+      }
+      pollScan(data.id);
+    }
+
+    function pollScan(scanId) {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        const res = await fetch(`/api/v1/scans/${scanId}`);
+        if (!res.ok) return;
+        const scan = await res.json();
+        setBadge(scan.status);
+
+        if (scan.status === 'completed' || scan.status === 'failed') {
+          clearInterval(pollTimer);
+          renderScan(scan);
+          loadMetrics();
+        }
+      }, 1500);
+    }
+
+    function renderScan(scan) {
+      document.getElementById('mlScore').innerText = scan.ml_anomaly_score.toFixed(2);
+      document.getElementById('loadMs').innerText = scan.page_load_ms + ' ms';
+      document.getElementById('llmFlag').innerText = scan.llm_invoked ? 'INVOKED' : 'SKIPPED';
+      document.getElementById('llmFlag').className = scan.llm_invoked ? 'val-amber' : 'val-emerald';
+      document.getElementById('defectCountBadge').innerText = `${scan.visual_defect_count} DEFECTS`;
+      document.getElementById('diagnosisBox').innerText = scan.agent_diagnosis || 'No issues detected.';
+      document.getElementById('patchBox').innerText = scan.suggested_patch || '/* None */';
+
+      if (scan.annotated_image_b64) {
+        const img = document.getElementById('visionImg');
+        img.src = 'data:image/png;base64,' + scan.annotated_image_b64;
+        img.style.display = 'block';
+        document.getElementById('visionPlaceholder').style.display = 'none';
+      }
+    }
+
+    function speakText(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+      }
+    }
+
+    function startVoiceCommand() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert('Browser SpeechRecognition is supported in Chrome or Edge.');
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      const btn = document.getElementById('voiceBtn');
+      btn.innerText = '🔴 Listening...';
+      btn.classList.add('listening');
+
+      recognition.onresult = async (event) => {
+        const transcript = event.results[0][0].transcript;
+        btn.innerText = '🎙️ Speak Command';
+        btn.classList.remove('listening');
+
+        const banner = document.getElementById('voiceBanner');
+        banner.style.display = 'block';
+        banner.innerText = `🎙️ You said: "${transcript}"`;
+
+        const res = await fetch('/api/v1/voice/command', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ command_text: transcript })
+        });
+        const data = await res.json();
+        banner.innerText = `🎙️ You: "${transcript}"  →  🤖 Copilot: ${data.spoken_reply}`;
+        speakText(data.spoken_reply);
+        if (data.scan_id) pollScan(data.scan_id);
+      };
+
+      recognition.onerror = () => {
+        btn.innerText = '🎙️ Speak Command';
+        btn.classList.remove('listening');
+      };
+      recognition.start();
+    }
+
+    loadMetrics();
+  </script>
+</body>
+</html>
