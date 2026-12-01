@@ -6,6 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    redis-server \
     libglib2.0-0 \
     libnss3 \
     libnspr4 \
@@ -31,4 +32,4 @@ COPY . .
 
 EXPOSE 8000
 
-CMD ["uvicorn", "gateway_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "redis-server --daemonize yes && celery -A vision_ml_worker.celery_app worker --loglevel=info & exec uvicorn gateway_api.main:app --host 0.0.0.0 --port 8000"]
