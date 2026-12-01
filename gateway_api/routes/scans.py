@@ -5,13 +5,14 @@ from storage.database import get_db
 from storage.models import ScanRecord
 from agents.guardrails import validate_target_url
 from gateway_api.schemas import ScanCreateRequest, ScanResponse
-from vision_ml_worker.tasks import run_visual_qa_scan
 
 router = APIRouter(prefix="/api/v1/scans", tags=["Visual QA Scans"])
 
 
 @router.post("", response_model=ScanResponse)
 def create_scan(payload: ScanCreateRequest, db: Session = Depends(get_db)):
+    from vision_ml_worker.tasks import run_visual_qa_scan
+
     try:
         safe_url = validate_target_url(payload.target_url)
     except ValueError as exc:
