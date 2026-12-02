@@ -25,7 +25,7 @@ def run_visual_qa_scan(scan_id: int) -> dict:
         vision = analyze_visual_frame(capture["screenshot_bytes"], capture["broken_images"])
         defects = vision["defects"]
 
-        # 3. Fetch Historical Baseline from PostgreSQL
+        # 3. Fetch Historical Baseline from Database
         baseline = (
             db.query(HistoricalBaseline)
             .filter(HistoricalBaseline.target_url == scan.target_url)
@@ -77,13 +77,13 @@ def run_visual_qa_scan(scan_id: int) -> dict:
                 "estimated_cost_usd": 0.0,
             })
             scan.llm_invoked = True
-            scan.diagnosis = agent_out["diagnosis"]
+            scan.agent_diagnosis = agent_out["diagnosis"]
             scan.suggested_patch = agent_out["suggested_patch"]
             scan.tokens_used = agent_out["tokens_used"]
             scan.estimated_cost_usd = agent_out["estimated_cost_usd"]
         else:
             scan.llm_invoked = False
-            scan.diagnosis = "Healthy build verified by Vision + ML Gate. LLM skipped to save tokens."
+            scan.agent_diagnosis = "Healthy build verified by Vision + ML Gate. LLM skipped to save tokens."
             scan.suggested_patch = "/* No patch required */"
             scan.tokens_used = 0
             scan.estimated_cost_usd = 0.0
@@ -96,7 +96,7 @@ def run_visual_qa_scan(scan_id: int) -> dict:
         scan = db.query(ScanRecord).filter(ScanRecord.id == scan_id).first()
         if scan:
             scan.status = "failed"
-            scan.diagnosis = f"Scan failed: {str(exc)}"
+            scan.agent_diagnosis = f"Scan failed: {str(exc)}"
             db.commit()
         return {"error": str(exc)}
     finally:
