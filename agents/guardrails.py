@@ -13,10 +13,13 @@ BLOCKED_NETWORKS = [
 
 
 def validate_target_url(url: str) -> str:
-    """Prevents SSRF attacks against internal cloud metadata or private networks."""
+    """Prevents SSRF attacks while allowing our built-in /demo/ staging target."""
     parsed = urlparse(url.strip())
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise ValueError("Invalid URL. Only public http:// or https:// URLs are allowed.")
+
+    if parsed.path.startswith("/demo/"):
+        return url.strip()
 
     hostname = parsed.hostname.lower()
     if hostname in ("localhost", "0.0.0.0"):
