@@ -1,5 +1,6 @@
+import os
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy.orm import Session
 from storage.database import get_db
 from storage.models import ScanRecord
@@ -9,10 +10,25 @@ from gateway_api.schemas import ScanCreateRequest, ScanResponse
 router = APIRouter(prefix="/api/v1/scans", tags=["Visual QA Scans"])
 
 
-@router.post("", response_model=ScanResponse)
-def create_scan(payload: ScanCreateRequest, db: Session = Depends(get_db)):
+def _dispatch_scan(scan_id: int, background_tasks: BackgroundTasks) -> None:
     from vision_ml_worker.tasks import run_visual_qa_scan
 
+    redis_url = os.getenv("REDIS_URL", "")
+    if redis_url and "localhost" not in redis_url and "127.0.0.1" not in redis_url:
+        try:
+            run_visual_qa_scan.delay(scan_id)
+            return
+        except Exception:
+            pass
+    background_tasks.add_task(run_visual_qa_scan, scan_id)
+
+
+@router.post("", response_model=ScanResponse)
+def create_scan(
+    payload: ScanCreateRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
     try:
         safe_url = validate_target_url(payload.target_url)
     except ValueError as exc:
@@ -23,7 +39,7 @@ def create_scan(payload: ScanCreateRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(record)
 
-    run_visual_qa_scan.delay(record.id)
+    _dispatch_scan(record.id, background_tasks)
     return record
 
 
