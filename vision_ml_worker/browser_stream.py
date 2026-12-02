@@ -8,7 +8,15 @@ def capture_live_page(url: str, viewport_width: int = 1280, viewport_height: int
     start_time = time.perf_counter()
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(
+            headless=True,
+            args=[
+                "--no-sandbox",
+                "--disable-setuid-sandbox",
+                "--disable-dev-shm-usage",
+                "--disable-gpu",
+            ],
+        )
         context = browser.new_context(viewport={"width": viewport_width, "height": viewport_height})
         page = context.new_page()
 
@@ -18,7 +26,8 @@ def capture_live_page(url: str, viewport_width: int = 1280, viewport_height: int
         )
         page.on("pageerror", lambda err: console_errors.append(str(err)))
 
-        page.goto(url, wait_until="networkidle", timeout=25000)
+        page.goto(url, wait_until="domcontentloaded", timeout=25000)
+        page.wait_for_timeout(1200)
         load_ms = round((time.perf_counter() - start_time) * 1000, 2)
 
         dom_stats = page.evaluate(
