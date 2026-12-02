@@ -1,19 +1,18 @@
 import os
 import re
-from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, UploadFile, File, HTTPException
 from sqlalchemy.orm import Session
 from openai import OpenAI
 from storage.database import get_db
 from storage.models import ScanRecord
 from agents.guardrails import validate_target_url
 from gateway_api.schemas import VoiceCommandRequest
+from gateway_api.routes.scans import _dispatch_scan
 
 router = APIRouter(prefix="/api/v1/voice", tags=["Live Voice Copilot"])
 
 
-def _process_voice_intent(transcript: str, db: Session) -> dict:
-    from vision_ml_worker.tasks import run_visual_qa_scan
-
+def _process_voice_intent(transcript: str, background_tasks: BackgroundTasks, db: Session) -> dict:
     url_match = re.search(r"(https?://[^\s]+)", transcript)
     if url_match:
         raw_url = url_match.group(1).rstrip(".,!?")
@@ -26,7 +25,7 @@ def _process_voice_intent(transcript: str, db: Session) -> dict:
         db.add(record)
         db.commit()
         db.refresh(record)
-        run_visual_qa_scan.delay(record.id)
+        _dispatch_scan(record.id, background_tasks)
         return {
             "transcript": transcript,
             "action": "scan_started",
@@ -56,12 +55,20 @@ def _process_voice_intent(transcript: str, db: Session) -> dict:
 
 
 @router.post("/command")
-def voice_text_command(payload: VoiceCommandRequest, db: Session = Depends(get_db)):
-    return _process_voice_intent(payload.command_text, db)
+def voice_text_command(
+    payload: VoiceCommandRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
+    return _process_voice_intent(payload.command_text, background_tasks, db)
 
 
 @router.post("/audio")
-async def voice_audio_upload(audio: UploadFile = File(...), db: Session = Depends(get_db)):
+async def voice_audio_upload(
+    background_tasks: BackgroundTasks,
+    audio: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
     api_key = os.getenv("OPENAI_API_KEY", "")
     if not api_key or api_key == "your_openai_api_key_here":
         raise HTTPException(
@@ -75,4 +82,4 @@ async def voice_audio_upload(audio: UploadFile = File(...), db: Session = Depend
         model="whisper-1",
         file=(audio.filename or "command.webm", audio_bytes, audio.content_type or "audio/webm"),
     )
-    return _process_voice_intent(transcription.text, db)
+    return _process_voice_intent(transcription.text, background_tasks, db)
