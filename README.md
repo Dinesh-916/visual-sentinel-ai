@@ -3,7 +3,7 @@
 > **Live Deployed App:** https://visual-sentinel-ai-dev.infriqa.ai  
 > **GitHub Repository:** https://github.com/Dinesh-916/visual-sentinel-ai  
 > **Hackathon Track:** AI-Powered SaaS & Developer Tools (*Infriqa: Design. Build. Operate. Challenge*)
-
+                        VisualSentinel-AI-README.pdf
 ---
 
 ## 1. What Is VisualSentinel AI?
